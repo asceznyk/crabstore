@@ -1,4 +1,5 @@
 #!/bin/bash -e
+
 export VOLUME=${1:-/tmp/volume1/}
 export TYPE=volume
 export PORT=${PORT:-3001}
@@ -18,7 +19,6 @@ pid $VOLUME/nginx.pid;
 events {
   #use epoll;
   multi_accept on;
-  accept_mutex off;
   worker_connections 4096;
 }
 

@@ -89,10 +89,11 @@ async fn main() {
     nreplicas,
     nsub,
     voltimeout,
-    db: Database::create(dbfile.clone()).unwrap(),
+    db: Database::create(dbfile).unwrap(),
     uindex: Mutex::new(HashSet::new()),
     client: reqwest::Client::builder()
-      .pool_max_idle_per_host(100)
+      .pool_max_idle_per_host(8)
+      .tcp_nodelay(true)
       .build().unwrap()
   });
   match args.command {

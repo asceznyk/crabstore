@@ -175,7 +175,7 @@ pub async fn stream_to_replicas(
   let mut senders = Vec::new();
   let mut uploads = Vec::new();
   for rpath in remote_paths {
-    let (tx, rx) = mpsc::channel::<Result<bytes::Bytes,std::io::Error>>(256);
+    let (tx, rx) = mpsc::channel::<Result<bytes::Bytes,std::io::Error>>(512);
     senders.push(tx);
     let req_body = reqwest::Body::wrap_stream(ReceiverStream::new(rx));
     let client = client.clone();
@@ -212,7 +212,9 @@ pub async fn stream_to_replicas(
   }
   drop(senders);
   for upload in uploads {
-    upload.await .map_err(|_| SysError::Internal)??;
+    upload
+      .await
+      .map_err(|_| SysError::Internal)??;
   }
   info!("stream_to_replicas: completed all writes!");
   Ok(())

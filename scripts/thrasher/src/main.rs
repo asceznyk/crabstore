@@ -64,13 +64,10 @@ async fn main() {
         let key = format!("benchmark-{}", rand::rng().random::<u64>());
         let value = format!("value-{}", rand::rng().random::<u64>());
         let url = format!("{}/{}", base_url, key);
-        let opstart = Instant::now();
         if let Err(err) = remote_put(&client, &url, &value).await {
           eprintln!("PUT FAILED: {}", err);
           return false;
         }
-        //println!("[worker {}] PUT {} in {:?}", worker, key, opstart.elapsed());
-        let opstart = Instant::now();
         match remote_get(&client, &url).await {
           Ok(body) if body == value => {}
           Ok(body) => {
@@ -82,13 +79,10 @@ async fn main() {
             return false;
           }
         }
-        //println!("[worker {}] GET {} in {:?}", worker, key, opstart.elapsed());
-        let opstart = Instant::now();
         if let Err(err) = remote_delete(&client, &url).await {
           eprintln!("DELETE FAILED: {}", err);
           return false;
         }
-        //println!("[worker {}] DELETE {} in {:?}", worker, key, opstart.elapsed());
       }
       true
     });

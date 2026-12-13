@@ -4,15 +4,15 @@ DIR="$(pwd)"
 
 pkill -f nginx 2>/dev/null || true
 
-PORT=4001 "$DIR/scripts/volume" "/tmp/volume1" &
+PORT=4001 "$DIR/volume.sh" "/tmp/volume1" &
 PID1=$!
-PORT=4002 "$DIR/scripts/volume" "/tmp/volume2" &
+PORT=4002 "$DIR/volume.sh" "/tmp/volume2" &
 PID2=$!
-PORT=4003 "$DIR/scripts/volume" "/tmp/volume3" &
+PORT=4003 "$DIR/volume.sh" "/tmp/volume3" &
 PID3=$!
-PORT=4004 "$DIR/scripts/volume" "/tmp/volume4" &
+PORT=4004 "$DIR/volume.sh" "/tmp/volume4" &
 PID4=$!
-PORT=4005 "$DIR/scripts/volume" "/tmp/volume5" &
+PORT=4005 "$DIR/volume.sh" "/tmp/volume5" &
 PID5=$!
 
 echo "Started:"

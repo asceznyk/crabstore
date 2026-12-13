@@ -28,6 +28,7 @@ Built if first with `cargo build --release`. Then:
 ./target/release/crabstore \
   --pvolumes localhost:4001,localhost:4002,localhost:4003,localhost:4004,localhost:4005 \
   --dbfile /tmp/crabstore.db
+  run
 ```
 
 ### Usage
