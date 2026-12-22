@@ -10,7 +10,7 @@ use axum::{
   routing::any
 };
 use axum::http::{header, HeaderMap, HeaderName, HeaderValue};
-use tracing::{error,info};
+use tracing::{error, info};
 use serde_json::{json, Value};
 use rand::seq::SliceRandom;
 use rand::rng;
@@ -19,8 +19,8 @@ use crate::core::{App, Deleted, SysError, ListQuery};
 use crate::core::{hash_key_into_path};
 
 async fn handle_get(
-  app:&App,
-  key:&str
+  app: &App,
+  key: &str
 ) -> Result<(StatusCode, HeaderMap, Json<Value>), SysError> {
   let not_found = || {
     (
@@ -43,10 +43,10 @@ async fn handle_get(
   }
   let mut rvolumes = rec.replica_volumes.clone();
   rvolumes.shuffle(&mut rng());
-  let mut mpath:Option<String> = None;
+  let mut mpath:  Option<String> = None;
   for rvolume in rvolumes {
     let rpath = format!(
-      "http://{}/{}",
+      "http: //{}/{}",
       rvolume,
       hash_key_into_path(key.as_bytes())
     );
@@ -71,7 +71,7 @@ async fn handle_get(
       );
       headers.insert(
         HeaderName::from_static("key-volumes"),
-        HeaderValue::from_str(&rec.replica_volumes.join(",")).unwrap()
+        HeaderValue::from_str(&rec.replica_volumes.join(", ")).unwrap()
       );
       headers.insert(
         HeaderName::from_static("key-balance"),
@@ -90,9 +90,9 @@ async fn handle_get(
 }
 
 async fn handle_put(
-  app:&App,
-  key:&str,
-  req:Request,
+  app: &App,
+  key: &str,
+  req: Request,
 ) -> Result<(StatusCode, Json<Value>), SysError> {
   let content_length = req
     .headers()
@@ -111,7 +111,7 @@ async fn handle_put(
     Ok(rec) => Some(rec),
     Err(SysError::RecordNotFound) => None,
     Err(err) => {
-      error!("handle_put: Err(err) = {:?}!", err);
+      error!("handle_put:  Err(err) = {:?}!", err);
       return Err(err);
     },
   };
@@ -132,15 +132,15 @@ async fn handle_put(
   ))
 }
 
-async fn handle_delete(app:&App, key:&str) -> Result<StatusCode,SysError> {
+async fn handle_delete(app: &App, key: &str) -> Result<StatusCode, SysError> {
   let rec = match app.get_record(&key.to_string()) {
     Ok(rec) => rec,
     Err(SysError::RecordNotFound) => {
-      info!("handle_delete: record is not found!");
+      info!("handle_delete:  record is not found!");
       return Err(SysError::RecordNotFound);
     }
     Err(err) => {
-      error!("handle_delete: internal server error?!");
+      error!("handle_delete:  internal server error?!");
       return Err(err);
     }
   };
@@ -149,7 +149,7 @@ async fn handle_delete(app:&App, key:&str) -> Result<StatusCode,SysError> {
   }
   for rvolume in rec.replica_volumes {
     let rpath = format!(
-      "http://{}/{}",
+      "http: //{}/{}",
       rvolume,
       hash_key_into_path(key.as_bytes())
     );
@@ -164,8 +164,8 @@ async fn handle_delete(app:&App, key:&str) -> Result<StatusCode,SysError> {
   Ok(StatusCode::NO_CONTENT)
 }
 
-async fn dispatch_key(app:Arc<App>, key:String, req:Request) -> Response {
-  info!("dispatch_key: key request");
+async fn dispatch_key(app: Arc<App>, key: String, req: Request) -> Response {
+  info!("dispatch_key:  key request");
   let rmethod = req.method().as_str();
   if rmethod == "PUT" || rmethod == "DELETE" {
     let mut uindex = app.uindex.lock().await;
@@ -205,23 +205,23 @@ async fn dispatch_key(app:Arc<App>, key:String, req:Request) -> Response {
 }
 
 async fn dispatch_query(
-  app:Arc<App>,
-  prefix:String,
-  req:Request
+  app: Arc<App>,
+  prefix: String,
+  req: Request
 ) -> Response {
-  info!("dispatch_query: query request..");
+  info!("dispatch_query:  query request..");
   let raw_query = req.uri().query().unwrap_or("");
-  let list_query: ListQuery = match serde_urlencoded::from_str(raw_query) {
+  let list_query:  ListQuery = match serde_urlencoded::from_str(raw_query) {
     Ok(list_query) => list_query,
     Err(err) => {
-      error!("dispatch_query: invalid query: {err}");
+      error!("dispatch_query:  invalid query:  {err}");
       return StatusCode::BAD_REQUEST.into_response();
     }
   };
   if list_query.list.is_none() {
     return StatusCode::BAD_REQUEST.into_response();
   }
-  info!("dispatch_query: list_query = {:?}, prefix = {}", list_query, prefix);
+  info!("dispatch_query:  list_query = {:?}, prefix = {}", list_query, prefix);
   let res = match app.list_keys(&prefix, list_query).await {
     Ok(res) => res,
     Err(err) => {
@@ -233,31 +233,31 @@ async fn dispatch_query(
 
 pub async fn dispatch(
   State(app):State<Arc<App>>,
-  req:Request,
+  req: Request,
 ) -> Response {
-  info!("dispatch: routing request...");
+  info!("dispatch:  routing request...");
   let path = req.uri().path();
   let key = path.strip_prefix('/').unwrap_or(path);
   if req.uri().query().is_some() {
     return dispatch_query(app, key.to_string(), req).await;
   }
   if key.is_empty() {
-    info!("dispatch: empty key!");
+    info!("dispatch:  empty key!");
     return StatusCode::BAD_REQUEST.into_response();
   }
   dispatch_key(app, key.to_string(), req).await
 }
 
-pub async fn serve(app:Arc<App>, port:usize) -> Result<(),SysError> {
+pub async fn serve(app: Arc<App>, port: usize) -> Result<(), SysError> {
   let _ = app.ensure_table()?;
   let aroute = Router::new()
     .route("/", any(dispatch))
     .route("/{*key}", any(dispatch))
     .with_state(app);
-  let listener = tokio::net::TcpListener::bind(format!("localhost:{port}"))
+  let listener = tokio::net::TcpListener::bind(format!("localhost: {port}"))
     .await
     .unwrap();
-  info!("serve: listening on http://localhost:{port}");
+  info!("serve:  listening on http: //localhost: {port}");
   axum::serve(listener, aroute).await.unwrap();
   Ok(())
 }

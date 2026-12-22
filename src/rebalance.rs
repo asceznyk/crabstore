@@ -12,7 +12,7 @@ use crate::core::{
   to_record, select_volumes_by_key, hash_key_into_path, stream_to_replicas
 };
 
-fn needs_rebalance(kvolumes:&Vec<String>, rvolumes:&Vec<String>) -> bool {
+fn needs_rebalance(kvolumes: &Vec<String>, rvolumes: &Vec<String>) -> bool {
   if kvolumes.len() != rvolumes.len() {
     return true;
   }
@@ -24,7 +24,9 @@ fn needs_rebalance(kvolumes:&Vec<String>, rvolumes:&Vec<String>) -> bool {
   return false;
 }
 
-async fn balance_item(app:&App, key:String, rec:Record) -> Result<(),SysError> {
+async fn balance_item(
+  app: &App, key: String, rec: Record
+) -> Result<(), SysError> {
   info!("balance_item: key = {key}");
   let kvolumes = select_volumes_by_key(
     key.as_str(),
@@ -32,14 +34,14 @@ async fn balance_item(app:&App, key:String, rec:Record) -> Result<(),SysError> {
     app.nreplicas,
     app.nsub
   );
-  let rvolumes:Vec<String> = rec.replica_volumes;
+  let rvolumes: Vec<String> = rec.replica_volumes;
   if !needs_rebalance(&kvolumes, &rvolumes) {
     info!("balance_item: no rebalance required");
     return Ok(());
   }
-  let aset:HashSet<&String> = kvolumes.iter().collect();
-  let bset:HashSet<&String> = rvolumes.iter().collect();
-  let add_set:Vec<String> = kvolumes
+  let aset: HashSet<&String> = kvolumes.iter().collect();
+  let bset: HashSet<&String> = rvolumes.iter().collect();
+  let add_set: Vec<String> = kvolumes
     .iter()
     .filter(|v| !bset.contains(v))
     .map(|volume| {
@@ -50,7 +52,7 @@ async fn balance_item(app:&App, key:String, rec:Record) -> Result<(),SysError> {
       )
     })
     .collect();
-  let remove_set:Vec<String> = rvolumes
+  let remove_set: Vec<String> = rvolumes
     .iter()
     .filter(|v| !aset.contains(v))
     .map(|volume| {
@@ -61,7 +63,7 @@ async fn balance_item(app:&App, key:String, rec:Record) -> Result<(),SysError> {
       )
     })
     .collect();
-  let mut remote_from:Option<String> = None;
+  let mut remote_from: Option<String> = None;
   for volume in rvolumes {
     let rpath = format!(
       "http://{}/{}", volume, hash_key_into_path(key.as_bytes())
@@ -106,7 +108,7 @@ async fn balance_item(app:&App, key:String, rec:Record) -> Result<(),SysError> {
   Ok(())
 }
 
-pub async fn rebalance(app:Arc<App>) -> Result<(),SysError> {
+pub async fn rebalance(app:Arc<App>) -> Result<(), SysError> {
   let table = app.db.begin_read()?.open_table(TABLE)?;
   let range = table.range((
     Bound::<String>::Unbounded,

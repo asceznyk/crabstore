@@ -183,16 +183,17 @@ async fn run_benchmark(config: &BenchConfig, mode: &str) -> Result<(), BenchErro
 #[tokio::main]
 async fn main() -> Result<(), BenchError> {
   let args: Vec<String> = env::args().collect();
-  if args.len() != 5 {
-    eprintln!("usage: {} <port> <put|get|delete|all> <payload_size> <count>", args[0]);
+  if args.len() != 6 {
+    eprintln!("usage: {} <port> <put|get|delete|all> <payload_size> <count> <workers>", args[0]);
     std::process::exit(1);
   }
   let port = &args[1];
   let mode = &args[2];
   let payload_size: usize = args[3].parse()?;
   let count: usize = args[4].parse()?;
-  if count == 0 || payload_size == 0 {
-    return Err("payload_size and count must be greater than zero".into());
+  let workers: usize = args[5].parse()?;
+  if count == 0 || payload_size == 0 || workers == 0 {
+    return Err("payload_size, count and workers must be greater than zero".into());
   }
   let config = BenchConfig {
     client: Arc::new(
@@ -203,7 +204,7 @@ async fn main() -> Result<(), BenchError> {
     base_url: format!("http://localhost:{}", port),
     prefix: format!("benchmark-{}", rand::rng().random::<u64>()),
     count,
-    workers: 16,
+    workers,
     payload: Arc::new("A".repeat(payload_size)),
   };
   println!("Starting benchmark: {}", mode);
@@ -213,4 +214,3 @@ async fn main() -> Result<(), BenchError> {
   run_benchmark(&config, mode).await?;
   Ok(())
 }
-

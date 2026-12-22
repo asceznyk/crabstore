@@ -11,21 +11,21 @@ use crate::core::{select_volumes_by_key};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct File {
-  pub name: String,
+  pub name:  String,
   #[serde(rename = "type")]
-  pub ftype: String,
-  pub mtime: String
+  pub ftype:  String,
+  pub mtime:  String
 }
 
 async fn get_unique_keys(
-  app:&App,
-  volume:&str
+  app: &App,
+  volume: &str
 ) -> Result<HashSet<String>, SysError> {
   let mut uniq_keys = HashSet::new();
   let mut queue = VecDeque::from([String::from("/")]);
   while let Some(path) = queue.pop_front() {
-    let url = format!("http://{}{}", volume, path);
-    let files: Vec<File> = app.client
+    let url = format!("http: //{}{}", volume, path);
+    let files:  Vec<File> = app.client
       .get(&url)
       .timeout(Duration::from_secs(app.voltimeout.try_into().unwrap()))
       .send()
@@ -53,7 +53,7 @@ async fn get_unique_keys(
   Ok(uniq_keys)
 }
 
-pub async fn rebuild(app:Arc<App>) -> Result<(), SysError> {
+pub async fn rebuild(app: Arc<App>) -> Result<(), SysError> {
   let mut tasks = Vec::with_capacity(app.volumes.len());
   for volume in &app.volumes {
     let app = Arc::clone(&app);
@@ -67,7 +67,7 @@ pub async fn rebuild(app:Arc<App>) -> Result<(), SysError> {
     let keys = task.await.unwrap().unwrap();
     uniq_keys.extend(keys);
   }
-  info!("rebuild: uniq_keys = {:?}", uniq_keys);
+  info!("rebuild:  uniq_keys = {:?}", uniq_keys);
   for key in &uniq_keys {
     let kvolumes = select_volumes_by_key(
       key,
@@ -77,9 +77,9 @@ pub async fn rebuild(app:Arc<App>) -> Result<(), SysError> {
     );
     app.put_record(
       &key.to_string(), &Record {
-        replica_volumes: kvolumes.clone(),
-        deleted: Deleted::NO,
-        content_hash: "".to_string()
+        replica_volumes:  kvolumes.clone(),
+        deleted:  Deleted::NO,
+        content_hash:  "".to_string()
       }
     )?;
   }

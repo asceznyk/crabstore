@@ -38,7 +38,7 @@ Built if first with `cargo build --release`. Then:
 curl -v -X PUT -d bigswag localhost:4000/wehave
 
 # get key "wehave"
-curl -v localhost:4000/wehave
+curl -v -L localhost:4000/wehave
 
 # delete key "wehave"
 curl -v -X DELETE localhost:4000/wehave

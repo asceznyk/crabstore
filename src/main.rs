@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::collections::HashSet;
 
 use tokio::sync::Mutex;
-use tracing::{error,info};
+use tracing::{error, info};
 use clap::{Parser, Subcommand};
 use redb::{Database};
 
@@ -23,27 +23,27 @@ enum Command {
   Rebalance
 }
 
-const DEFAULT_PORT:usize = 4000;
-const DEFAULT_NREPLICAS:usize = 3;
-const DEFAULT_NSUB:usize = 5;
-const DEFAULT_VOLTIMEOUT:usize = 5;
+const DEFAULT_PORT: usize = 4000;
+const DEFAULT_NREPLICAS: usize = 3;
+const DEFAULT_NSUB: usize = 5;
+const DEFAULT_VOLTIMEOUT: usize = 5;
 
 #[derive(Parser)]
 struct Args {
   #[arg(long, default_value_t = DEFAULT_PORT, help = "port to listen on")]
-  port:usize,
+  port: usize,
   #[arg(long, default_value = "/tmp/index.db", help = "path to the db file")]
-  dbfile:PathBuf,
+  dbfile: PathBuf,
   #[arg(long, default_value_t = DEFAULT_NREPLICAS, help = "num of replicas")]
-  nreplicas:usize,
+  nreplicas: usize,
   #[arg(long, default_value_t = DEFAULT_NSUB, help = "num of subvolumes/drives")]
-  nsub:usize,
+  nsub: usize,
   #[arg(long, default_value = "", help = "list of volume servers comma separated")]
-  pvolumes:String,
+  pvolumes: String,
   #[arg(long, default_value_t = DEFAULT_VOLTIMEOUT, help = "request timeout for volume servers - in seconds")]
-  voltimeout:usize,
+  voltimeout: usize,
   #[command(subcommand)]
-  command:Option<Command>,
+  command: Option<Command>,
 }
 
 #[tokio::main]
@@ -61,11 +61,11 @@ async fn main() {
   let voltimeout = args.voltimeout;
   info!("main: dbfile = {}", dbfile.display());
   info!("main: nreplicas = {nreplicas}, nsub = {nsub}, voltimeout = {voltimeout}");
-  let volumes:Vec<String> = pvolumes
-    .split(",")
+  let volumes: Vec<String> = pvolumes
+    .split(", ")
     .map(String::from)
     .collect();
-  let vlen:usize = volumes.len();
+  let vlen: usize = volumes.len();
   if vlen <= 0 {
     error!("main: no. of volumes <= 0, you must have atleast one volume server");
     return;
