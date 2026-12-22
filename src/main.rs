@@ -32,7 +32,7 @@ const DEFAULT_VOLTIMEOUT: usize = 5;
 struct Args {
   #[arg(long, default_value_t = DEFAULT_PORT, help = "port to listen on")]
   port: usize,
-  #[arg(long, default_value = "/tmp/index.db", help = "path to the db file")]
+  #[arg(long, default_value = "/tmp/index.redb", help = "path to the db file")]
   dbfile: PathBuf,
   #[arg(long, default_value_t = DEFAULT_NREPLICAS, help = "num of replicas")]
   nreplicas: usize,
@@ -62,7 +62,7 @@ async fn main() {
   info!("main: dbfile = {}", dbfile.display());
   info!("main: nreplicas = {nreplicas}, nsub = {nsub}, voltimeout = {voltimeout}");
   let volumes: Vec<String> = pvolumes
-    .split(", ")
+    .split(",")
     .map(String::from)
     .collect();
   let vlen: usize = volumes.len();

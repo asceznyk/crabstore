@@ -24,7 +24,7 @@ async fn get_unique_keys(
   let mut uniq_keys = HashSet::new();
   let mut queue = VecDeque::from([String::from("/")]);
   while let Some(path) = queue.pop_front() {
-    let url = format!("http: //{}{}", volume, path);
+    let url = format!("http://{}{}", volume, path);
     let files:  Vec<File> = app.client
       .get(&url)
       .timeout(Duration::from_secs(app.voltimeout.try_into().unwrap()))

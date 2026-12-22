@@ -343,7 +343,7 @@ impl App {
     let mut remote_paths = Vec::<String>::new();
     for i in 0..kvolumes.len() {
       let rpath = format!(
-        "http: //{}/{}",
+        "http://{}/{}",
         kvolumes[i].to_string(),
         hash_key_into_path(key.as_bytes())
       );

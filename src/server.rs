@@ -46,7 +46,7 @@ async fn handle_get(
   let mut mpath:  Option<String> = None;
   for rvolume in rvolumes {
     let rpath = format!(
-      "http: //{}/{}",
+      "http://{}/{}",
       rvolume,
       hash_key_into_path(key.as_bytes())
     );
@@ -149,7 +149,7 @@ async fn handle_delete(app: &App, key: &str) -> Result<StatusCode, SysError> {
   }
   for rvolume in rec.replica_volumes {
     let rpath = format!(
-      "http: //{}/{}",
+      "http://{}/{}",
       rvolume,
       hash_key_into_path(key.as_bytes())
     );
@@ -254,10 +254,10 @@ pub async fn serve(app: Arc<App>, port: usize) -> Result<(), SysError> {
     .route("/", any(dispatch))
     .route("/{*key}", any(dispatch))
     .with_state(app);
-  let listener = tokio::net::TcpListener::bind(format!("localhost: {port}"))
+  let listener = tokio::net::TcpListener::bind(format!("localhost:{port}"))
     .await
     .unwrap();
-  info!("serve:  listening on http: //localhost: {port}");
+  info!("serve:  listening on http://localhost:{port}");
   axum::serve(listener, aroute).await.unwrap();
   Ok(())
 }
