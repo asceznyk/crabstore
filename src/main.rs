@@ -36,11 +36,21 @@ struct Args {
   dbfile: PathBuf,
   #[arg(long, default_value_t = DEFAULT_NREPLICAS, help = "num of replicas")]
   nreplicas: usize,
-  #[arg(long, default_value_t = DEFAULT_NSUB, help = "num of subvolumes/drives")]
+  #[arg(
+    long, default_value_t = DEFAULT_NSUB, help = "num of subvolumes/drives"
+  )]
   nsub: usize,
-  #[arg(long, default_value = "", help = "list of volume servers comma separated")]
+  #[arg(
+    long,
+    default_value = "",
+    help = "list of volume servers comma separated"
+  )]
   pvolumes: String,
-  #[arg(long, default_value_t = DEFAULT_VOLTIMEOUT, help = "request timeout for volume servers - in seconds")]
+  #[arg(
+    long,
+    default_value_t = DEFAULT_VOLTIMEOUT,
+    help = "request timeout for volume servers - in seconds"
+  )]
   voltimeout: usize,
   #[command(subcommand)]
   command: Option<Command>,
@@ -60,14 +70,18 @@ async fn main() {
   let pvolumes = args.pvolumes;
   let voltimeout = args.voltimeout;
   info!("main: dbfile = {}", dbfile.display());
-  info!("main: nreplicas = {nreplicas}, nsub = {nsub}, voltimeout = {voltimeout}");
+  info!(
+    "main: nreplicas = {nreplicas}, nsub = {nsub}, voltimeout = {voltimeout}"
+  );
   let volumes: Vec<String> = pvolumes
     .split(",")
     .map(String::from)
     .collect();
   let vlen: usize = volumes.len();
   if vlen <= 0 {
-    error!("main: no. of volumes <= 0, you must have atleast one volume server");
+    error!(
+      "main: no. of volumes <= 0, you must have atleast one volume server"
+    );
     return;
   }
   if nreplicas <= 0 {
@@ -75,7 +89,10 @@ async fn main() {
     return;
   }
   if nreplicas > vlen {
-    error!("main: error - you need to have atleast as many volume servers as replicas");
+    error!(
+      "main: error - you need to have atleast as many volume servers \
+      as replicas"
+    );
     error!("main: {} > {}", nreplicas, vlen);
     return;
   }
@@ -107,7 +124,9 @@ async fn main() {
       let _ = rebalance(app).await;
     }
     None => {
-      error!("main: no command provided! available: `run, rebuild, rebalance`");
+      error!(
+        "main: no command provided! available: `run, rebuild, rebalance`"
+      );
     }
   }
 }

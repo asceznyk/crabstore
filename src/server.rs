@@ -136,11 +136,11 @@ async fn handle_delete(app: &App, key: &str) -> Result<StatusCode, SysError> {
   let rec = match app.get_record(&key.to_string()) {
     Ok(rec) => rec,
     Err(SysError::RecordNotFound) => {
-      info!("handle_delete:  record is not found!");
+      info!("handle_delete: record is not found!");
       return Err(SysError::RecordNotFound);
     }
     Err(err) => {
-      error!("handle_delete:  internal server error?!");
+      error!("handle_delete: internal server error?!");
       return Err(err);
     }
   };

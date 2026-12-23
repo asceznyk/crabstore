@@ -135,8 +135,8 @@ pub fn hash_key_into_path(key: &[u8]) -> String {
 
 #[derive(Debug)]
 struct SortVol<'a> {
-  volume:  &'a str,
-  hash:  [u8; 16],
+  volume: &'a str,
+  hash: [u8; 16],
 }
 
 pub fn select_volumes_by_key(
@@ -362,7 +362,10 @@ impl App {
   pub async fn list_keys(
     &self, prefix: &String, list_query: ListQuery
   ) -> Result<Json<Value>, SysError> {
-    let limit = list_query.limit.unwrap_or(DEFAULT_LIST_LIMIT).min(MAX_LIST_LIMIT);
+    let limit = list_query
+      .limit
+      .unwrap_or(DEFAULT_LIST_LIMIT)
+      .min(MAX_LIST_LIMIT);
     let cursor: Option<String> = list_query.cursor;
     let read_txn = self.db.begin_read()?;
     let table = read_txn.open_table(TABLE)?;

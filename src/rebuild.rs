@@ -67,7 +67,7 @@ pub async fn rebuild(app: Arc<App>) -> Result<(), SysError> {
     let keys = task.await.unwrap().unwrap();
     uniq_keys.extend(keys);
   }
-  info!("rebuild:  uniq_keys = {:?}", uniq_keys);
+  info!("rebuild: uniq_keys = {:?}", uniq_keys);
   for key in &uniq_keys {
     let kvolumes = select_volumes_by_key(
       key,
@@ -77,9 +77,9 @@ pub async fn rebuild(app: Arc<App>) -> Result<(), SysError> {
     );
     app.put_record(
       &key.to_string(), &Record {
-        replica_volumes:  kvolumes.clone(),
-        deleted:  Deleted::NO,
-        content_hash:  "".to_string()
+        replica_volumes: kvolumes.clone(),
+        deleted: Deleted::NO,
+        content_hash: "".to_string()
       }
     )?;
   }
