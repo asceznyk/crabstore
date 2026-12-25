@@ -17,6 +17,13 @@ struct BenchConfig {
   payload: Arc<String>,
 }
 
+#[derive(Clone, Copy)]
+struct BenchResult {
+  elapsed: Duration,
+  p90: Duration,
+  p99: Duration,
+}
+
 async fn remote_delete(client: &Client, remote: &str) -> Result<(), BenchError> {
   let response = client.delete(remote).send().await?;
   if response.status() != reqwest::StatusCode::NO_CONTENT {
@@ -45,7 +52,7 @@ async fn run_parallel<F, Fut>(
   count: usize,
   workers: usize,
   operation: F,
-) -> Result<Duration, BenchError>
+) -> Result<BenchResult, BenchError>
 where
   F: Fn(usize) -> Fut + Send + Sync + 'static,
   Fut: Future<Output = Result<(), BenchError>> + Send + 'static,
@@ -58,24 +65,44 @@ where
     let n_ops = count / workers + usize::from(worker < count % workers);
     let offset = worker * (count / workers) + worker.min(count % workers);
     tasks.spawn(async move {
+      let mut latencies = Vec::with_capacity(n_ops);
       for i in offset..offset + n_ops {
+        let op_start = Instant::now();
         operation(i).await?;
+        latencies.push(op_start.elapsed());
       }
-      Ok::<(), BenchError>(())
+      Ok::<Vec<Duration>, BenchError>(latencies)
     });
   }
+  let mut latencies = Vec::with_capacity(count);
   while let Some(result) = tasks.join_next().await {
-    result??;
+    latencies.extend(result??);
   }
-  Ok(start.elapsed())
+  let elapsed = start.elapsed();
+  latencies.sort_unstable();
+  let percentile = |p: f64| -> Duration {
+    let index = ((latencies.len() as f64 * p).ceil() as usize).saturating_sub(1);
+    latencies[index]
+  };
+  Ok(BenchResult {
+    elapsed,
+    p90: percentile(0.90),
+    p99: percentile(0.99),
+  })
 }
 
-fn report(name: &str, count: usize, payload_size: usize, elapsed: Duration) {
-  let throughput = count as f64 / elapsed.as_secs_f64();
-  let mib_per_sec = (count * payload_size) as f64 / (1024.0 * 1024.0) / elapsed.as_secs_f64();
+fn report(name: &str, count: usize, payload_size: usize, result: BenchResult) {
+  let throughput = count as f64 / result.elapsed.as_secs_f64();
+  let mib_per_sec = (count * payload_size) as f64 / (1024.0 * 1024.0) / result.elapsed.as_secs_f64();
   println!(
-    "{:<10} {:>8} operations | {:>10.3?} | {:>10.2} op/s | {:>10.2} MiB/s",
-    name, count, elapsed, throughput, mib_per_sec
+    "{:<10} {:>8} operations | {:>10.3?} | {:>10.2} op/s | {:>10.2} MiB/s | {:>10.3?} | {:>10.3?}",
+    name,
+    count,
+    result.elapsed,
+    throughput,
+    mib_per_sec,
+    result.p90,
+    result.p99
   );
 }
 
@@ -95,7 +122,7 @@ async fn seed_data(config: &BenchConfig) -> Result<(), BenchError> {
   Ok(())
 }
 
-async fn benchmark_put(config: &BenchConfig) -> Result<Duration, BenchError> {
+async fn benchmark_put(config: &BenchConfig) -> Result<BenchResult, BenchError> {
   let client = Arc::clone(&config.client);
   let base_url = config.base_url.clone();
   let prefix = config.prefix.clone();
@@ -110,7 +137,7 @@ async fn benchmark_put(config: &BenchConfig) -> Result<Duration, BenchError> {
   }).await
 }
 
-async fn benchmark_get(config: &BenchConfig) -> Result<Duration, BenchError> {
+async fn benchmark_get(config: &BenchConfig) -> Result<BenchResult, BenchError> {
   let client = Arc::clone(&config.client);
   let base_url = config.base_url.clone();
   let prefix = config.prefix.clone();
@@ -129,7 +156,7 @@ async fn benchmark_get(config: &BenchConfig) -> Result<Duration, BenchError> {
   }).await
 }
 
-async fn benchmark_delete(config: &BenchConfig) -> Result<Duration, BenchError> {
+async fn benchmark_delete(config: &BenchConfig) -> Result<BenchResult, BenchError> {
   let client = Arc::clone(&config.client);
   let base_url = config.base_url.clone();
   let prefix = config.prefix.clone();
@@ -144,13 +171,28 @@ async fn benchmark_delete(config: &BenchConfig) -> Result<Duration, BenchError> 
 
 async fn benchmark_all(config: &BenchConfig) -> Result<(), BenchError> {
   println!("\nRunning all benchmarks...");
+  println!(
+    "{:<10} {:>8} | {:>12} | {:>10} | {:>12} | {:>12} | {:>12}",
+    "OPERATION",
+    "COUNT",
+    "ELAPSED",
+    "OP/S",
+    "MiB/S",
+    "P90 LATENCY",
+    "P99 LATENCY"
+  );
+  println!("{}", "-".repeat(100));
   let put_time = benchmark_put(config).await?;
   report("PUT", config.count, config.payload.len(), put_time);
   let get_time = benchmark_get(config).await?;
   report("GET", config.count, config.payload.len(), get_time);
   let delete_time = benchmark_delete(config).await?;
   report("DELETE", config.count, 0, delete_time);
-  let total_time = put_time + get_time + delete_time;
+  let total_time = BenchResult {
+    elapsed: put_time.elapsed + get_time.elapsed + delete_time.elapsed,
+    p90: put_time.p90 + get_time.p90 + delete_time.p90,
+    p99: put_time.p99 + get_time.p99 + delete_time.p99,
+  };
   println!("---------------------------------------------------------------");
   report("TOTAL", config.count * 3, config.payload.len(), total_time);
   Ok(())
