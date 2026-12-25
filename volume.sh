@@ -40,7 +40,7 @@ http {
     location / {
       root $VOLUME;
       disable_symlinks off;
-      client_body_temp_path /tmp/nginx_body_temp;
+      client_body_temp_path $VOLUME/body_temp;
       client_max_body_size 0;
       dav_methods PUT DELETE;
       dav_access group:rw all:r;

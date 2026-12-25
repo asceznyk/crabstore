@@ -208,8 +208,6 @@ pub async fn stream_to_replicas(
   }
   let mut body_stream = body.into_data_stream();
   let mut buffer = BytesMut::with_capacity(MAX_CHUNK_SIZE);
-  let mut chunk_count = 0usize;
-  let mut total_bytes = 0usize;
   loop {
     let Some(chunk) = body_stream.next().await else {
       break;
@@ -217,12 +215,6 @@ pub async fn stream_to_replicas(
     buffer.extend_from_slice(&chunk?);
     while buffer.len() >= MAX_CHUNK_SIZE {
       let chunk = buffer.split_to(MAX_CHUNK_SIZE).freeze();
-      chunk_count += 1;
-      total_bytes += chunk.len();
-      info!(
-        "stream_to_replicas:  Outgoing chunk #{}: {} bytes ({:.2} KiB)",
-        chunk_count, chunk.len(), chunk.len() as f64 / 1024.0
-      );
       try_join_all(
         senders.iter().map(|tx| tx.send(Ok(chunk.clone())))
       ).await.map_err(|_| SysError::Internal)?;
@@ -230,20 +222,10 @@ pub async fn stream_to_replicas(
   }
   if !buffer.is_empty() {
     let chunk = buffer.freeze();
-    chunk_count += 1;
-    total_bytes += chunk.len();
-    info!(
-      "stream_to_replicas:  Outgoing chunk #{}: {} bytes ({:.2} KiB)",
-      chunk_count, chunk.len(), chunk.len() as f64 / 1024.0
-    );
     try_join_all(
       senders.iter().map(|tx| tx.send(Ok(chunk.clone())))
     ).await.map_err(|_| SysError::Internal)?;
   }
-  info!(
-    "stream_to_replicas:  Stream complete:  {} chunks, {} bytes ({:.2} MiB)",
-    chunk_count, total_bytes, total_bytes as f64 / (1024.0 * 1024.0)
-  );
   drop(senders);
   for upload in uploads {
     upload
@@ -304,7 +286,9 @@ impl App {
     let json = record.value().to_string();
     to_record(&json)
   }
-  pub fn put_record(&self, key: &String, rec: &Record) -> Result<(), SysError> {
+  pub fn put_record(
+    &self, key: &String, rec: &Record
+  ) -> Result<(), SysError> {
     let db = &self.db;
     let write_txn = db.begin_write()?;
     {
